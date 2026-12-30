@@ -1,0 +1,21 @@
+tests/test_record_picker.py
+  s_4d5480e7cb9b7a::t_29c96493f77c8c 36-37,42
+README.md
+  s_4d5480e7cb9b7a::t_a28159cbfe6202 7-9,24,32-36,38,41,45-49,55-57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "69d7508bda069142c1e7d85effc096bbfb3c80b5",
+  "prompts": {},
+  "sessions": {
+    "s_4d5480e7cb9b7a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c5b7-d087-7771-acaf-9a46e7b66d73",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Nick Sweeting <git@sweeting.me>"
+    }
+  }
+}
