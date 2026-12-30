@@ -3,7 +3,7 @@ from django.db.models import Q
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.urls import path
-from parks.models import Park
+from parks.models import Location, Park
 
 from django_record_picker.widgets import RecordPicker
 
@@ -36,4 +36,26 @@ def parks(request):
     return JsonResponse({"choices": page[:4], "next": page[3]["id"] if len(page) > 4 else None})
 
 
-urlpatterns = [path("", index), path("parks/", parks)]
+class LocationForm(forms.Form):
+    park = forms.ModelChoiceField(
+        queryset=Location.objects.all(),
+        widget=RecordPicker("/locations/", label="Find a park"),
+        empty_label="Choose a park",
+    )
+
+
+def locations(request):
+    if "q" in request.GET:
+        matches = Location.objects.matching_name(request.GET["q"]).filter(parent__isnull=False)
+        return JsonResponse(
+            Location.objects.picker_results(term=request.GET["q"], matches=matches, after=request.GET.get("after"), limit=4)
+        )
+    form = LocationForm(request.GET or None)
+    park = None
+    if form.is_valid():
+        selected = form.cleaned_data["park"]
+        park = Park.objects.filter(state=selected.parent.name, name=selected.name).first() if selected.parent_id else None
+    return render(request, "parks.html", {"form": form, "park": park})
+
+
+urlpatterns = [path("", index), path("parks/", parks), path("locations/", locations)]

@@ -4,6 +4,8 @@ from django import forms
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 
+from .models import TreeMixin
+
 
 class RecordPicker(forms.Select):
     """Render the current record only. The browser requests choices on demand."""
@@ -15,10 +17,6 @@ class RecordPicker(forms.Select):
     def __init__(self, endpoint, *, label=None, attrs=None):
         super().__init__({"data-picker": endpoint, "data-picker-label": label or _("Find a record"), **(attrs or {})})
 
-    def selected_choices(self, iterator, queryset):
-        # Hierarchical labels can require a single lookup across all visible ancestors.
-        return (iterator.choice(item) for item in queryset)
-
     def optgroups(self, name, value, attrs=None):
         choices = []
         iterator = self.choices
@@ -29,7 +27,14 @@ class RecordPicker(forms.Select):
             # cannot expand its visibility or bypass to_field_name.
             field = iterator.field.to_field_name or "pk"
             selected = [item for item in value if item]
-            choices.extend(self.selected_choices(iterator, iterator.queryset.filter(**{f"{field}__in": selected})))
+            queryset = iterator.queryset.filter(**{f"{field}__in": selected})
+            # Tree results are keyed by primary key. A custom field may use
+            # another identifier and must keep Django's own choice values.
+            if issubclass(queryset.model, TreeMixin) and field in ("pk", queryset.model._meta.pk.name):
+                records = queryset.model.picker_choices(queryset, visible=iterator.queryset)
+                choices.extend((item["id"], item["name"]) for item in records)
+            else:
+                choices.extend(iterator.choice(item) for item in queryset)
         except (ValidationError, ValueError):
             pass  # The bound field displays the invalid-choice error.
         widget = forms.Select(choices=choices)

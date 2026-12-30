@@ -1,6 +1,6 @@
 from django.db import models
 
-from django_record_picker.models import TreeQuerySet
+from django_record_picker.models import TreeMixin, TreeQuerySet
 
 
 class Park(models.Model):
@@ -9,7 +9,7 @@ class Park(models.Model):
     code = models.CharField(max_length=4)
 
 
-class Location(models.Model):
+class Location(TreeMixin, models.Model):
     name = models.CharField(max_length=80)
     parent = models.ForeignKey("self", null=True, on_delete=models.CASCADE)
     position = models.IntegerField(default=0)

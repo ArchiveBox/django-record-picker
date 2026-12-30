@@ -1,4 +1,5 @@
 import os
+import re
 from pathlib import Path
 
 import pytest
@@ -109,3 +110,53 @@ def test_tree_picker_pages():
     # A readable child can have a private parent. Its label must omit that ancestor.
     visible = locations.exclude(pk=colorado.pk)
     assert visible.picker_page(limit=1)[0]["name"] == "Mesa Verde"
+
+
+@pytest.mark.django_db
+def test_tree_paths_and_visibility(django_assert_num_queries):
+    colorado = Location.objects.create(name="Colorado")
+    mesa = Location.objects.create(name="Mesa Verde", parent=colorado)
+    cliff = Location.objects.create(name="Cliff Palace", parent=mesa)
+    rocky = Location.objects.create(name="Rocky Mountain", position=1, parent=colorado)
+
+    with django_assert_num_queries(1):
+        tree = Location.ordered_tree()
+    assert [(row.level, row.has_children) for row in tree] == [(0, True), (1, True), (2, False), (1, False)]
+    with django_assert_num_queries(0):
+        assert Location.path_choices(row for row in tree if row.pk == cliff.pk) == [(cliff.pk, "Colorado / Mesa Verde / Cliff Palace")]
+    assert Location.path_choices() == [(row.pk, row.path_label) for row in tree]
+    assert [row.pk for row in Location.ordered_tree(path_pattern=re.compile("Verde /"))] == [cliff.pk]
+    assert Location.subtree_ids(str(mesa.pk)) == {mesa.pk, cliff.pk}
+    assert Location.ancestor_map([cliff]) == {item.pk: item for item in (colorado, mesa, cliff)}
+    visible = Location.objects.exclude(pk=colorado.pk)
+    assert Location.picker_choices([cliff], visible=visible) == [{"id": str(cliff.pk), "name": "Mesa Verde / Cliff Palace"}]
+
+    # A private ancestor hides descendants unless the viewer can enter the branch directly.
+    assert Location.ordered_tree(visible, granted=set()) == []
+    branch = Location.ordered_tree([mesa, cliff, rocky], granted={mesa.pk, cliff.pk})
+    assert [(row.path_label, row.parent_id) for row in branch] == [("Mesa Verde", None), ("Mesa Verde / Cliff Palace", mesa.pk)]
+    assert mesa.parent_id == colorado.pk
+    assert not mesa.has_cycle()
+    colorado.parent = cliff
+    assert colorado.has_cycle()
+
+
+def test_location_picker(live_server, parks):
+    for state in Park.objects.values_list("state", flat=True).distinct():
+        parent = Location.objects.create(name=state)
+        Location.objects.bulk_create(Location(name=park.name, parent=parent) for park in Park.objects.filter(state=state))
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page(viewport={"width": 860, "height": 760})
+        assert page.goto(live_server.url + "/locations/").ok
+        select = page.get_by_role("combobox", name="Park")
+        select.click()
+        page.get_by_role("searchbox").fill("Colorado / Mesa")
+        page.get_by_role("button", name="Colorado / Mesa Verde").click()
+        page.get_by_role("button", name="View", exact=True).click()
+        expect(page.get_by_role("link", name="Visit Mesa Verde National Park")).to_be_visible()
+        expect(select.locator("option:checked")).to_have_text("Colorado / Mesa Verde")
+        if output := os.environ.get("SCREENSHOT_DIR"):
+            page.screenshot(path=Path(output) / "path.png", clip={"x": 0, "y": 0, "width": 552, "height": 292})
+        browser.close()

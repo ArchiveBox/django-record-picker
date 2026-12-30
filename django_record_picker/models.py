@@ -1,6 +1,103 @@
+from copy import copy
+
 from django.core import signing
 from django.db import connections, models
 from django.db.models import Q
+
+
+class TreeMixin:
+    """Hierarchy operations for models with name, position and a parent foreign key."""
+
+    def has_cycle(self):
+        parent_id = self.parent_id
+        seen = {self.pk} if self.pk is not None else set()
+        while parent_id is not None:
+            if parent_id in seen:
+                return True
+            seen.add(parent_id)
+            parent_id = type(self).objects.filter(pk=parent_id).values_list("parent_id", flat=True).first()
+        return False
+
+    @classmethod
+    def ordered_tree(cls, records=None, *, path_pattern=None, granted=None):
+        """Visit children after parents. Restrict detached branches to grants when supplied."""
+        if records is None:
+            records = cls.objects.order_by()
+        by_id = {item.pk: item for item in records}
+        children, shared_roots = {}, {}
+        for item in by_id.values():
+            # A direct grant can start below a hidden ancestor. Keep it as a
+            # candidate root until we know whether a visible path reaches it.
+            if item.parent_id is not None and (
+                item.parent_id not in by_id if granted is None else item.pk in granted and item.parent_id not in granted
+            ):
+                shared_roots[item.pk] = item
+            children.setdefault(item.parent_id, []).append(item)
+        for siblings in children.values():
+            siblings.sort(key=lambda f: (f.position, f.name, str(f.pk)))
+        ordered = []
+        pending = [(item, 0) for item in reversed(children.get(None, []))]
+        while pending or shared_roots:
+            if pending:
+                item, level = pending.pop()
+                shared_roots.pop(item.pk, None)
+            else:
+                # Hide the parent ID in sidebar markup and breadcrumbs without
+                # changing the real relationship on the caller’s object.
+                pk, root = shared_roots.popitem()
+                item = by_id[pk] = copy(root)
+                item.parent_id = None
+                level = 0
+            item.level = level
+            item.path_label = f"{by_id[item.parent_id].path_label} / {item.name}" if item.parent_id is not None else item.name
+            if path_pattern is None or path_pattern.search(item.path_label):
+                ordered.append(item)
+            pending.extend((child, level + 1) for child in reversed(children.get(item.pk, [])))
+        for item in ordered:
+            item.has_children = bool(children.get(item.pk))
+        return ordered
+
+    @classmethod
+    def path_choices(cls, records=None):
+        """Native select labels in tree order; callers retain their eligibility rules.
+
+        Pass an already-loaded tree (or filtered subset) to avoid another query.
+        Compute the tree before filtering so excluded parents remain in labels.
+        """
+        return [(item.pk, item.path_label) for item in (cls.ordered_tree() if records is None else records)]
+
+    @classmethod
+    def ancestor_map(cls, records, *, visible=None):
+        by_id = {item.pk: item for item in records}
+        pending = {item.parent_id for item in by_id.values() if item.parent_id is not None} - by_id.keys()
+        while pending:
+            ancestors = (visible if visible is not None else cls.objects).only("name", "parent").in_bulk(pending)
+            by_id.update(ancestors)
+            pending = {item.parent_id for item in ancestors.values() if item.parent_id is not None} - by_id.keys()
+        return by_id
+
+    def path_parts(self, by_id):
+        path, seen, item = [], set(), self
+        while item and item.pk not in seen:
+            seen.add(item.pk)
+            path.append(item.name)
+            item = by_id.get(item.parent_id)
+        return list(reversed(path))
+
+    @classmethod
+    def picker_choices(cls, records, *, visible=None):
+        records = list(records)
+        by_id = cls.ancestor_map(records, visible=visible)
+        return [{"id": str(item.pk), "name": " / ".join(item.path_parts(by_id))} for item in records]
+
+    @classmethod
+    def subtree_ids(cls, pk):
+        pending = {cls._meta.pk.to_python(pk)}
+        result = set()
+        while pending:
+            result.update(pending)
+            pending = set(cls.objects.filter(parent_id__in=pending).values_list("pk", flat=True)) - result
+        return result
 
 
 class TreeQuerySet(models.QuerySet):

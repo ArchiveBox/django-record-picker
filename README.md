@@ -72,8 +72,10 @@ flowchart LR
 
 - **Search** sends the text as `q`. Each result needs an `id` and a `name`.
 - **More results** sends the previous page’s `next` value as `after`.
-- **Trees** · [`TreeQuerySet`](django_record_picker/models.py) searches paths and keeps children next to their parent on SQLite and PostgreSQL. [Example model](tests/parks/models.py)
+- **Trees** · [`TreeQuerySet`](django_record_picker/models.py) searches paths on SQLite and PostgreSQL. [`TreeMixin`](tests/parks/models.py) orders children under their parents and includes visible ancestors in the selected label.
 - **Access** depends on both queries. Restrict the search results and the form field to the same records. Django checks the submitted ID against the field’s queryset.
+
+![The selected path shows Colorado and Mesa Verde after the form is submitted](docs/images/path.png)
 
 ![Browsing all parks with More results shows the next four parks, from Capitol Reef through Rocky Mountain](docs/images/more.png)
 
