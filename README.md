@@ -84,3 +84,58 @@ Press ↓ to focus a result and Enter to select it. On touch screens, the native
 ![Mesa Verde selected with a link to the National Park Service visitor guide](docs/images/selected.png)
 
 [Django ModelChoiceField](https://docs.djangoproject.com/en/5.2/ref/forms/fields/#modelchoicefield) · django-autocomplete-light ([PyPI](https://pypi.org/project/django-autocomplete-light/), [GitHub](https://github.com/yourlabs/django-autocomplete-light))
+
+## API Reference
+
+[`TreeMixin`](#treemixin) · [`TreeQuerySet`](#treequeryset) · [`RecordPicker`](#recordpicker)
+
+### `TreeMixin`
+
+[`from django_record_picker.models import TreeMixin`](django_record_picker/models.py#L8)
+
+Add this mixin to a model with `name`, `position` and a `parent` foreign key to itself.
+
+When the form uses primary keys, [`RecordPicker`](#recordpicker) reads the selected record and its visible ancestors to display
+a path. Use [`TreeMixin.ordered_tree`](#treemixinordered_tree) to show the same hierarchy outside the picker.
+
+#### `TreeMixin.ordered_tree`
+
+Call when building a tree view. Pass records the user can see, or omit `records` to load the whole tree.
+
+The returned list places parents before children. Each instance gets `level`, `path_label` and `has_children`
+for rendering. These attributes live only in memory.
+
+`ordered_tree(records=None, *, path_pattern=None, granted=None)`
+
+### `TreeQuerySet`
+
+[`from django_record_picker.models import TreeQuerySet`](django_record_picker/models.py#L109)
+
+Set `objects = TreeQuerySet.as_manager()` on a tree model with `id`, `parent`, `position` and `name` fields.
+
+In your search view, restrict the queryset to visible rows, then call [`TreeQuerySet.picker_results`](#treequerysetpicker_results) to build a page of choices
+with their parent names. The search reads the tree on SQLite or PostgreSQL.
+
+#### `TreeQuerySet.picker_results`
+
+Build a JSON payload for [`RecordPicker`](#recordpicker) from the current search term and the records matching it.
+
+Pass `matches` filtered by the search and permissions, for example with `queryset.matching_name(term)` on the visible
+queryset. The browser sends the signed `next` cursor back as `after`. An empty cursor marks the last page.
+
+```python
+picker_results(
+    *, term, matches, after='', exclude=None, destination=False, limit=20,
+)
+```
+
+### `RecordPicker`
+
+[`from django_record_picker.widgets import RecordPicker`](django_record_picker/widgets.py#L10)
+
+Use this widget on a `ModelChoiceField` to load only the current selection when Django renders the form.
+
+As the user types, the browser sends `q` and a page cursor `after` to `endpoint`. Return JSON with `choices` and `next`.
+Selecting a result updates the form field. Django checks its value against the field's queryset on submit.
+
+`RecordPicker(endpoint, *, label=None, attrs=None)`

@@ -6,7 +6,11 @@ from django.db.models import Q
 
 
 class TreeMixin:
-    """Hierarchy operations for models with name, position and a parent foreign key."""
+    """Add this mixin to a model with `name`, `position` and a `parent` foreign key to itself.
+
+    When the form uses primary keys, `RecordPicker` reads the selected record and its visible ancestors to display
+    a path. Use `TreeMixin.ordered_tree` to show the same hierarchy outside the picker.
+    """
 
     def has_cycle(self):
         parent_id = self.parent_id
@@ -20,7 +24,11 @@ class TreeMixin:
 
     @classmethod
     def ordered_tree(cls, records=None, *, path_pattern=None, granted=None):
-        """Visit children after parents. Restrict detached branches to grants when supplied."""
+        """Call when building a tree view. Pass records the user can see, or omit `records` to load the whole tree.
+
+        The returned list places parents before children. Each instance gets `level`, `path_label` and `has_children`
+        for rendering. These attributes live only in memory.
+        """
         if records is None:
             records = cls.objects.order_by()
         by_id = {item.pk: item for item in records}
@@ -59,11 +67,9 @@ class TreeMixin:
 
     @classmethod
     def path_choices(cls, records=None):
-        """Native select labels in tree order; callers retain their eligibility rules.
-
-        Pass an already-loaded tree (or filtered subset) to avoid another query.
-        Compute the tree before filtering so excluded parents remain in labels.
-        """
+        # Return `(id, path_label)` pairs for a Django choice field.
+        #
+        # Pass a filtered list from `ordered_tree` to keep parent names in the labels even when only children are selectable.
         return [(item.pk, item.path_label) for item in (cls.ordered_tree() if records is None else records)]
 
     @classmethod
@@ -101,7 +107,11 @@ class TreeMixin:
 
 
 class TreeQuerySet(models.QuerySet):
-    """Search paths on a tree with id, parent, position and name columns."""
+    """Set `objects = TreeQuerySet.as_manager()` on a tree model with `id`, `parent`, `position` and `name` fields.
+
+    In your search view, restrict the queryset to visible rows, then call `TreeQuerySet.picker_results` to build a page of choices
+    with their parent names. The search reads the tree on SQLite or PostgreSQL.
+    """
 
     def matching_name(self, term):
         if not term:
@@ -119,7 +129,9 @@ class TreeQuerySet(models.QuerySet):
         return self.filter(matches)
 
     def picker_page(self, *, limit, term="", matches=None, after=None, exclude=None):
-        """Return matching IDs and breadcrumbs in sidebar order, including across pages."""
+        # Return up to `limit` choices in tree order. Pass the previous page’s last record ID as `after`.
+        #
+        # Supply a filtered queryset as `matches` to choose the results while keeping visible parent names in each path.
         db = connections[self.db]
         table = db.ops.quote_name(self.model._meta.db_table)
         # Keep membership (including destination eligibility) in the ORM. The
@@ -181,7 +193,11 @@ class TreeQuerySet(models.QuerySet):
             return [{"id": str(self.model._meta.pk.to_python(pk)), "name": name} for pk, name in cursor.fetchall()]
 
     def picker_results(self, *, term, matches, after="", exclude=None, destination=False, limit=20):
-        """Keep signed page positions specific to the search and allowed destinations."""
+        """Build a JSON payload for `RecordPicker` from the current search term and the records matching it.
+
+        Pass `matches` filtered by the search and permissions, for example with `queryset.matching_name(term)` on the visible
+        queryset. The browser sends the signed `next` cursor back as `after`. An empty cursor marks the last page.
+        """
         scope = [term, destination, str(exclude or "")]
         salt = "folder-autocomplete-tree"
         last = None
