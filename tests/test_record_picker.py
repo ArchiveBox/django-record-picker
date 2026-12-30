@@ -2,7 +2,7 @@ import os
 from pathlib import Path
 
 import pytest
-from parks.models import Park
+from parks.models import Location, Park
 from playwright.sync_api import expect, sync_playwright
 from urls import ParkForm
 
@@ -86,3 +86,26 @@ def test_record_picker(live_server, parks):
         mobile.get_by_role("button", name="View", exact=True).tap()
         expect(mobile.get_by_role("link", name="Visit Mesa Verde National Park")).to_be_visible()
         browser.close()
+
+
+@pytest.mark.django_db
+def test_tree_picker_pages():
+    colorado = Location.objects.create(name="Colorado")
+    mesa = Location.objects.create(name="Mesa Verde", parent=colorado)
+    rocky = Location.objects.create(name="Rocky Mountain", parent=colorado)
+    Location.objects.create(name="Utah")
+
+    locations = Location.objects.all()
+    matches = locations.matching_name("Colorado / Mesa")
+    assert locations.picker_page(matches=matches, limit=20) == [{"id": str(mesa.pk), "name": "Colorado / Mesa Verde"}]
+    first = locations.picker_results(term="", matches=locations, limit=2)
+    assert [row["name"] for row in first["choices"]] == ["Colorado", "Colorado / Mesa Verde"]
+    last = locations.picker_results(term="", matches=locations, limit=2, after=first["next"])
+    assert last["choices"][0] == {"id": str(rocky.pk), "name": "Colorado / Rocky Mountain"}
+    assert last["next"] == ""
+    with pytest.raises(ValueError):
+        locations.picker_results(term="Rocky", matches=locations.matching_name("Rocky"), after=first["next"])
+
+    # A readable child can have a private parent. Its label must omit that ancestor.
+    visible = locations.exclude(pk=colorado.pk)
+    assert visible.picker_page(limit=1)[0]["name"] == "Mesa Verde"

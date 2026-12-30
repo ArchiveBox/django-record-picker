@@ -72,6 +72,7 @@ flowchart LR
 
 - **Search** sends the text as `q`. Each result needs an `id` and a `name`.
 - **More results** sends the previous page’s `next` value as `after`.
+- **Trees** · [`TreeQuerySet`](django_record_picker/models.py) searches paths and keeps children next to their parent on SQLite and PostgreSQL. [Example model](tests/parks/models.py)
 - **Access** depends on both queries. Restrict the search results and the form field to the same records. Django checks the submitted ID against the field’s queryset.
 
 ![Browsing all parks with More results shows the next four parks, from Capitol Reef through Rocky Mountain](docs/images/more.png)
@@ -80,4 +81,4 @@ Press ↓ to focus a result and Enter to select it. On touch screens, the native
 
 ![Mesa Verde selected with a link to the National Park Service visitor guide](docs/images/selected.png)
 
-[Django ModelChoiceField](https://docs.djangoproject.com/en/5.2/ref/forms/fields/#modelchoicefield) · [ArchiveBox folder picker](https://github.com/ArchiveBox/ArchiveBox/blob/dev/archivebox/core/widgets.py) · [Folder lookup](https://github.com/ArchiveBox/ArchiveBox/blob/dev/archivebox/api/v1_folders.py) · django-autocomplete-light ([PyPI](https://pypi.org/project/django-autocomplete-light/), [GitHub](https://github.com/yourlabs/django-autocomplete-light))
+[Django ModelChoiceField](https://docs.djangoproject.com/en/5.2/ref/forms/fields/#modelchoicefield) · django-autocomplete-light ([PyPI](https://pypi.org/project/django-autocomplete-light/), [GitHub](https://github.com/yourlabs/django-autocomplete-light))

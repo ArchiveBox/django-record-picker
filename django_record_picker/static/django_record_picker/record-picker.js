@@ -109,7 +109,11 @@
     if (nativePicker && defaultOption) defaultOption.defaultSelected = true;
     if (nativePicker) insertFind();
     let previous = select.value;
-    const search = connect(input, lookup(select.dataset.picker, undefined, select), (result) => {
+    // A reused move dialog can exclude a different record each time it opens.
+    const search = connect(input, lookup(select.dataset.picker, () => ({
+      destination: select.dataset.pickerDestination,
+      exclude: select.dataset.pickerExclude,
+    }), select), (result) => {
       const value = select.value;
       const defaultValue = nativePicker ? Array.from(select.options).find(option => option.defaultSelected)?.value : undefined;
       const retained = optionsFrom(select).filter(option => option.fixed || option.id === value || option.id === defaultValue);
