@@ -33,11 +33,13 @@ def test_record_picker(live_server):
         page.get_by_role("button", name="More results").press("Enter")
         expect(results.nth(1)).not_to_have_text(first[0])
         assert set(first).isdisjoint(results.all_text_contents())
+        if output := os.environ.get("SCREENSHOT_DIR"):
+            page.screenshot(path=Path(output) / "more.png", clip={"x": 0, "y": 0, "width": 552, "height": 422})
         search.fill("user")
         expect(results).to_have_count(4)
         search.press("ArrowDown")
         expect(results.first).to_be_focused()
-        if output := os.environ.get("SCREENSHOT_DIR"):
+        if output:
             page.screenshot(path=Path(output) / "search.png", clip={"x": 0, "y": 0, "width": 552, "height": 360})
         page.get_by_role("button", name="Can change user").click()
         page.get_by_role("button", name="View", exact=True).click()
