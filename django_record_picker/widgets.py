@@ -15,6 +15,10 @@ class RecordPicker(forms.Select):
     def __init__(self, endpoint, *, label=None, attrs=None):
         super().__init__({"data-picker": endpoint, "data-picker-label": label or _("Find a record"), **(attrs or {})})
 
+    def selected_choices(self, iterator, queryset):
+        # Hierarchical labels can require a single lookup across all visible ancestors.
+        return (iterator.choice(item) for item in queryset)
+
     def optgroups(self, name, value, attrs=None):
         choices = []
         iterator = self.choices
@@ -25,7 +29,7 @@ class RecordPicker(forms.Select):
             # cannot expand its visibility or bypass to_field_name.
             field = iterator.field.to_field_name or "pk"
             selected = [item for item in value if item]
-            choices.extend(iterator.choice(item) for item in iterator.queryset.filter(**{f"{field}__in": selected}))
+            choices.extend(self.selected_choices(iterator, iterator.queryset.filter(**{f"{field}__in": selected})))
         except (ValidationError, ValueError):
             pass  # The bound field displays the invalid-choice error.
         widget = forms.Select(choices=choices)

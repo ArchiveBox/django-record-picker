@@ -36,7 +36,7 @@
     return search;
   }
 
-  function lookup(endpoint, parameters = () => ({})) {
+  function lookup(endpoint, parameters = () => ({}), target = document) {
     return async (q, signal, after) => {
       const url = new URL(endpoint, location.origin);
       url.searchParams.set("q", q);
@@ -44,10 +44,13 @@
       for (const [key, value] of Object.entries(parameters())) {
         if (value) url.searchParams.set(key, value);
       }
-      const response = await fetch(url, { signal });
+      // Resolve dependent fields on each query, including after a dialog is reopened.
+      const detail = { url, headers: {}, choicesKey: "choices" };
+      target.dispatchEvent(new CustomEvent("picker-request", { bubbles: true, detail }));
+      const response = await fetch(url, { signal, headers: detail.headers });
       if (!response.ok) throw new Error("Could not load choices");
       const data = await response.json();
-      return { choices: data.choices || [], next: data.next };
+      return { choices: data[detail.choicesKey] || [], next: data.next };
     };
   }
 
@@ -106,7 +109,7 @@
     if (nativePicker && defaultOption) defaultOption.defaultSelected = true;
     if (nativePicker) insertFind();
     let previous = select.value;
-    const search = connect(input, lookup(select.dataset.picker), (result) => {
+    const search = connect(input, lookup(select.dataset.picker, undefined, select), (result) => {
       const value = select.value;
       const defaultValue = nativePicker ? Array.from(select.options).find(option => option.defaultSelected)?.value : undefined;
       const retained = optionsFrom(select).filter(option => option.fixed || option.id === value || option.id === defaultValue);
@@ -286,7 +289,7 @@
 
   function initializeSuggestions(input) {
     if (mounted.has(input) || !input.list) return;
-    const suggestions = lookup(input.dataset.pickerSuggestions);
+    const suggestions = lookup(input.dataset.pickerSuggestions, undefined, input);
     const search = connect(input, (q, signal) => q ? suggestions(q, signal) : { choices: [] }, ({ choices = [] }) => {
       input.list.replaceChildren(...choices.map((item) => new Option(item.name, item.name)));
     });
