@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <title>Django permissions</title>
+  <title>National parks</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   {{ form.media }}
   <style>
@@ -10,20 +10,20 @@
     form { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
     label { flex-basis: 100%; font-weight: 500; }
     select, input[type=search], button { font: inherit; border-radius: 5px; padding: .45rem; border: 1px solid #abbbb5; }
-    select { min-width: 18rem !important; color: inherit; background: white; }
+    select { min-width: min(18rem, calc(100vw - 4rem)) !important; color: inherit; background: white; }
     button[type=submit] { background: #146646; color: white; padding-inline: 1rem; border-color: #146646; }
     dt { font-size: .85rem; color: #536660; margin-top: 1rem; }
     dd { margin: .3rem 0; }
   </style>
 </head>
 <body>
-  <h1>Django permissions</h1>
-  <form>{{ form.permission.label_tag }} {{ form.permission }} <button type="submit">View</button> <button type="reset">Reset</button></form>
-  {{ form.permission.errors }}
-  {% if permission %}
+  <h1>National parks</h1>
+  <form>{{ form.park.label_tag }} {{ form.park }} <button type="submit">View</button> <button type="reset">Reset</button></form>
+  {{ form.park.errors }}
+  {% if park %}
     <dl>
-      <dt>Permission</dt><dd><code>{{ permission.content_type.app_label }}.{{ permission.codename }}</code></dd>
-      <dt>Content type</dt><dd>{{ permission.content_type }}</dd>
+      <dt>State</dt><dd>{{ park.state }}</dd>
+      <dt>Plan your visit</dt><dd><a href="https://www.nps.gov/{{ park.code }}/">Visit {{ park.name }} National Park</a></dd>
     </dl>
   {% endif %}
 </body>

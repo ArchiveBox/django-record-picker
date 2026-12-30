@@ -1,30 +1,51 @@
 import os
 from pathlib import Path
 
-from django.contrib.auth.models import Permission
+import pytest
+from parks.models import Park
 from playwright.sync_api import expect, sync_playwright
-from urls import PermissionForm
+from urls import ParkForm
 
 
-def test_initial_choices(db, django_assert_num_queries):
-    item = Permission.objects.get(codename="change_user")
-    form = PermissionForm(initial={"permission": item})
+@pytest.fixture
+def parks(db):
+    # Keep the NPS listings local so the browser test can paginate offline.
+    # https://www.nps.gov/state/co/index.htm and https://www.nps.gov/state/ut/index.htm
+    Park.objects.bulk_create(
+        Park(name=name, state=state, code=code)
+        for name, state, code in [
+            ("Arches", "Utah", "arch"),
+            ("Black Canyon of the Gunnison", "Colorado", "blca"),
+            ("Bryce Canyon", "Utah", "brca"),
+            ("Canyonlands", "Utah", "cany"),
+            ("Capitol Reef", "Utah", "care"),
+            ("Great Sand Dunes", "Colorado", "grsa"),
+            ("Mesa Verde", "Colorado", "meve"),
+            ("Rocky Mountain", "Colorado", "romo"),
+            ("Zion", "Utah", "zion"),
+        ]
+    )
+
+
+def test_initial_choices(parks, django_assert_num_queries):
+    item = Park.objects.get(name="Mesa Verde")
+    form = ParkForm(initial={"park": item})
     with django_assert_num_queries(1):
-        html = str(form["permission"])
-    assert f'value="{item.pk}" selected>Can change user</option>' in html
+        html = str(form["park"])
+    assert f'value="{item.pk}" selected>Mesa Verde</option>' in html
     assert html.count("<option") == 2
-    invalid = PermissionForm({"permission": "invalid"})
+    invalid = ParkForm({"park": "invalid"})
     assert not invalid.is_valid()
-    assert str(invalid["permission"]).count("<option") == 1
+    assert str(invalid["park"]).count("<option") == 1
 
 
-def test_record_picker(live_server):
+def test_record_picker(live_server, parks):
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         page = browser.new_page(viewport={"width": 860, "height": 760})
         assert page.goto(live_server.url).ok
-        select = page.get_by_role("combobox", name="Permission")
-        search = page.get_by_role("searchbox", name="Find a permission")
+        select = page.get_by_role("combobox", name="Park")
+        search = page.get_by_role("searchbox", name="Find a park")
         select.click()
         expect(search).to_be_focused()
         results = page.locator(".record-picker-choices button")
@@ -35,22 +56,23 @@ def test_record_picker(live_server):
         assert set(first).isdisjoint(results.all_text_contents())
         if output := os.environ.get("SCREENSHOT_DIR"):
             page.screenshot(path=Path(output) / "more.png", clip={"x": 0, "y": 0, "width": 552, "height": 422})
-        search.fill("user")
+        search.fill("Colorado")
         expect(results).to_have_count(4)
         search.press("ArrowDown")
         expect(results.first).to_be_focused()
         if output:
             page.screenshot(path=Path(output) / "search.png", clip={"x": 0, "y": 0, "width": 552, "height": 360})
-        page.get_by_role("button", name="Can change user").click()
+        page.get_by_role("button", name="Mesa Verde").click()
         page.get_by_role("button", name="View", exact=True).click()
-        expect(page.get_by_text("auth.change_user")).to_be_visible()
+        expect(page.get_by_role("link", name="Visit Mesa Verde National Park")).to_be_visible()
+        expect(page.get_by_role("link")).to_have_attribute("href", "https://www.nps.gov/meve/")
         if output:
             page.screenshot(path=Path(output) / "selected.png", clip={"x": 0, "y": 0, "width": 552, "height": 292})
         select.press("ArrowDown")
-        search.fill("group")
-        page.get_by_role("button", name="Can view group").click()
+        search.fill("Arches")
+        page.get_by_role("button", name="Arches").click()
         page.get_by_role("button", name="Reset").click()
-        expect(select.locator("option:checked")).to_have_text("Can change user")
+        expect(select.locator("option:checked")).to_have_text("Mesa Verde")
 
         mobile = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
         assert mobile.goto(live_server.url).ok
@@ -58,9 +80,9 @@ def test_record_picker(live_server):
         menu.tap()
         expect(mobile.get_by_role("searchbox")).to_be_hidden()
         mobile.keyboard.press("Escape")
-        menu.select_option(label="Find a permission…")
-        mobile.get_by_role("searchbox").fill("user")
-        mobile.get_by_role("button", name="Can change user").tap()
+        menu.select_option(label="Find a park…")
+        mobile.get_by_role("searchbox").fill("Colorado")
+        mobile.get_by_role("button", name="Mesa Verde").tap()
         mobile.get_by_role("button", name="View", exact=True).tap()
-        expect(mobile.get_by_text("auth.change_user")).to_be_visible()
+        expect(mobile.get_by_role("link", name="Visit Mesa Verde National Park")).to_be_visible()
         browser.close()
