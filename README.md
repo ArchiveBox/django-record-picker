@@ -1,11 +1,22 @@
 # django-record-picker
 
-Search a Django `ModelChoiceField` without loading every record into the page. The form renders the current selection and fetches matching choices as you type.
+[![Tests](https://github.com/ArchiveBox/django-record-picker/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/ArchiveBox/django-record-picker/actions/workflows/tests.yml)
+![Django 5.2+](https://img.shields.io/badge/Django-5.2%2B-0C4B33?logo=django&logoColor=white)
+![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-306998?logo=python&logoColor=white)
+
+🔎 Search a Django `ModelChoiceField` without loading every record into the page. The form renders the current selection and fetches matching choices as you type.
 
 ![Searching Django permissions by keyboard](docs/images/search.png)
 
 ```sh
 uv add git+https://github.com/ArchiveBox/django-record-picker.git
+```
+
+```mermaid
+flowchart LR
+    A["Type a search"] -->|q and after| B["Your Django view"]
+    B -->|choices and next| C["Matching records"]
+    C -->|Choose| D["Form field ID"]
 ```
 
 Add `"django_record_picker"` to `INSTALLED_APPS` and render `{{ form.media }}` with your form.
