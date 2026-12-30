@@ -1,0 +1,21 @@
+django_record_picker/static/django_record_picker/record-picker.js
+  s_4d5480e7cb9b7a::t_e2c5fd7860c2d9 39,47-50,53,112,292
+django_record_picker/widgets.py
+  s_4d5480e7cb9b7a::t_e2c5fd7860c2d9 18-21,32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a59bd4085adc80b14c99fa85c2cb06f664f5fddc",
+  "prompts": {},
+  "sessions": {
+    "s_4d5480e7cb9b7a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c5b7-d087-7771-acaf-9a46e7b66d73",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Nick Sweeting <git@sweeting.me>"
+    }
+  }
+}
