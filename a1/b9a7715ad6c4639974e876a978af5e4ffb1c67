@@ -1,0 +1,32 @@
+django_record_picker/models.py
+  s_4d5480e7cb9b7a::t_fa516c0285846d 1-100
+django_record_picker/static/django_record_picker/record-picker.js
+  s_4d5480e7cb9b7a::t_fa516c0285846d 112-116
+django_record_picker/templates/django_record_picker/record_picker_assets.html
+  s_4d5480e7cb9b7a::t_fa516c0285846d 2
+README.md
+  s_4d5480e7cb9b7a::t_fa516c0285846d 84
+  s_4d5480e7cb9b7a::t_77e1b9155cfcb6 75
+django_record_picker/templates/django_record_picker/record_picker.html
+  s_4d5480e7cb9b7a::t_fa516c0285846d 1
+tests/parks/models.py
+  s_4d5480e7cb9b7a::t_4c654ed9a0e2f1 3-4,10-16
+tests/test_record_picker.py
+  s_4d5480e7cb9b7a::t_a00cd85e829c66 5,89-111
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a1b9a7715ad6c4639974e876a978af5e4ffb1c67",
+  "prompts": {},
+  "sessions": {
+    "s_4d5480e7cb9b7a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c5b7-d087-7771-acaf-9a46e7b66d73",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Nick Sweeting <git@sweeting.me>"
+    }
+  }
+}
