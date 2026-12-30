@@ -1,0 +1,13 @@
+{% load i18n %}
+<details data-filter-title="{{ title }}" open>
+  <summary>{{ title }}</summary>
+  {% with clear=choices.0 selected=choices.1 %}
+    <span class="record-picker">
+      {% if spec.picker_inline %}<input type="search" autocomplete="off" disabled placeholder="{{ spec.picker_label }}…" aria-label="{{ spec.picker_label }}">{% endif %}
+      <select aria-label="{{ title }}" data-picker="{{ spec.picker_endpoint }}" data-picker-label="{{ spec.picker_label }}"{% if spec.picker_inline %} data-picker-inline{% endif %} data-picker-filter="{{ spec.parameter_name }}" data-picker-filter-url="{{ clear.query_string }}">
+        <option value="">{% translate "All" %}</option>
+        {% if spec.value and selected.selected %}<option value="{{ spec.value }}" selected>{{ selected.display }}</option>{% endif %}
+      </select>
+    </span>
+  {% endwith %}
+</details>
