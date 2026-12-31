@@ -4,14 +4,19 @@
 ![Django 5.2+](https://img.shields.io/badge/Django-5.2%2B-0C4B33?logo=django&logoColor=white)
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-306998?logo=python&logoColor=white)
 
-🔎 Add a searchable dropdown to a Django form. For large tables, `RecordPicker` keeps the initial page small by loading only the saved selection. It fetches matching records a page at a time as people search.
+🔎 **Find a record without loading every choice into a dropdown.** The form opens with the saved selection. Your Django view returns matching records as people type.
+
+- **Search several fields.** A park picker can match a park’s name or its state. **More results** fetches the next page.
+- **Distinguish similar names.** For nested records, search by path and show the visible parents in the selected label, such as **Colorado / Mesa Verde**.
+- **Pick with a keyboard or touch.** Use ↓ and Enter on desktop or open search from the phone’s native dropdown.
+- **Reuse the same search** in a form, a standalone menu or a Django admin list filter.
 
 ![Searching by state returns four Colorado national parks](https://raw.githubusercontent.com/ArchiveBox/django-record-picker/main/docs/images/search.png)
 
 1. **Install**
 
    ```sh
-   uv add git+https://github.com/ArchiveBox/django-record-picker.git
+   uv add django-record-picker
    ```
 
 2. **`settings.py`**
@@ -20,7 +25,7 @@
    INSTALLED_APPS += ["django_record_picker"]
    ```
 
-3. **`forms.py` · Model with a `name` field**
+3. **`forms.py` · [Park model](https://github.com/ArchiveBox/django-record-picker/blob/main/tests/parks/models.py) with `name` and `state`**
 
    ```python
    from django import forms
@@ -28,23 +33,34 @@
    from .models import Park
 
 
+   class ParkChoice(forms.ModelChoiceField):
+       def label_from_instance(self, obj):
+           return obj.name
+
+
    class ParkForm(forms.Form):
-       park = forms.ModelChoiceField(queryset=Park.objects.all(), widget=RecordPicker("/parks/"))
+       park = ParkChoice(
+           queryset=Park.objects.all(),
+           widget=RecordPicker("/parks/", label="Find a park"),
+           empty_label="Choose a park",
+       )
    ```
 
 4. **`views.py` · [Search and pagination](https://github.com/ArchiveBox/django-record-picker/blob/main/tests/urls.py)**
 
    ```python
+   from django.db.models import Q
    from django.http import JsonResponse
    from .models import Park
 
 
    def parks(request):
-       matches = Park.objects.filter(name__icontains=request.GET.get("q", ""))
+       term = request.GET.get("q", "")
+       matches = Park.objects.filter(Q(name__icontains=term) | Q(state__icontains=term))
        if after := request.GET.get("after"):
            matches = matches.filter(pk__gt=after)
-       page = list(matches.order_by("pk").values("id", "name")[:21])
-       return JsonResponse({"choices": page[:20], "next": page[19]["id"] if len(page) > 20 else None})
+       page = list(matches.order_by("pk").values("id", "name")[:5])
+       return JsonResponse({"choices": page[:4], "next": page[3]["id"] if len(page) > 4 else None})
    ```
 
 5. **`urls.py`**
@@ -63,27 +79,20 @@
    {{ form.as_p }}
    ```
 
-```mermaid
-flowchart LR
-    A["Type a search"] -->|q and after| B["Your Django view"]
-    B -->|choices and next| C["Matching records"]
-    C -->|Choose| D["Selected record ID"]
-```
-
-- **Search** sends the text as `q`. Each result needs an `id` and a `name`.
-- **More results** sends the previous page’s `next` value as `after`.
-- **Trees** · [`TreeQuerySet`](https://github.com/ArchiveBox/django-record-picker/blob/main/django_record_picker/models.py) searches paths on SQLite and PostgreSQL. [`TreeMixin`](https://github.com/ArchiveBox/django-record-picker/blob/main/tests/parks/models.py) orders children under their parents and includes visible ancestors in the selected label.
-- **Access** depends on both queries. Restrict the search results and the form field to the same records. Django checks the submitted ID against the field’s queryset.
+- **Access** · Restrict the search view and the form field to the same records. Django checks the selected ID against the field’s queryset.
+- **Trees** · [`TreeQuerySet`](https://github.com/ArchiveBox/django-record-picker/blob/main/django_record_picker/models.py) searches names and paths on SQLite and PostgreSQL. [`TreeMixin`](https://github.com/ArchiveBox/django-record-picker/blob/main/tests/parks/models.py) keeps the selected path visible when the form reopens.
 
 ![The selected path shows Colorado and Mesa Verde after the form is submitted](https://raw.githubusercontent.com/ArchiveBox/django-record-picker/main/docs/images/path.png)
 
 ![Browsing all parks with More results shows the next four parks, from Capitol Reef through Rocky Mountain](https://raw.githubusercontent.com/ArchiveBox/django-record-picker/main/docs/images/more.png)
 
-Press ↓ to focus a result and Enter to select it. On touch screens, the native dropdown includes a search option.
+The [park view](https://github.com/ArchiveBox/django-record-picker/blob/main/tests/urls.py) uses the selected record’s park code to link to the National Park Service guide.
 
 ![Mesa Verde selected with a link to the National Park Service visitor guide](https://raw.githubusercontent.com/ArchiveBox/django-record-picker/main/docs/images/selected.png)
 
 [Django ModelChoiceField](https://docs.djangoproject.com/en/5.2/ref/forms/fields/#modelchoicefield) · django-autocomplete-light ([PyPI](https://pypi.org/project/django-autocomplete-light/), [GitHub](https://github.com/yourlabs/django-autocomplete-light))
+
+[ArchiveBox form widgets](https://github.com/ArchiveBox/ArchiveBox/blob/dev/archivebox/core/widgets.py) · [Admin filters](https://github.com/ArchiveBox/ArchiveBox/blob/dev/archivebox/core/admin_snapshots.py)
 
 ## API Reference
 
@@ -105,7 +114,7 @@ The browser sends that cursor back as `after`.
 
 Use the [filter template](https://github.com/ArchiveBox/django-record-picker/blob/main/django_record_picker/templates/django_record_picker/record_filter.html) on an admin list filter.
 Set `picker_endpoint`, `picker_label` and `parameter_name` on the filter. Provide the clear choice first and the selected choice
-second. Choosing a record reloads the list with its ID in the URL.
+second. Choosing a record reloads the list with its ID in the URL. Set `picker_inline = True` to keep the search box visible above the dropdown.
 
 ### `TreeMixin`
 
@@ -141,10 +150,16 @@ Build a JSON payload for [`RecordPicker`](#recordpicker) from the current search
 Pass `matches` filtered by the search and permissions, for example with `queryset.matching_name(term)` on the visible
 queryset. The browser sends the signed `next` cursor back as `after`. An empty cursor marks the last page.
 
+For a [location tree](https://github.com/ArchiveBox/django-record-picker/blob/main/tests/parks/models.py), offer parks as choices and keep their state names in the labels.
+
 ```python
-picker_results(
-    *, term, matches, after='', exclude=None, destination=False, limit=20,
-)
+def locations(request):
+    term = request.GET.get("q", "")
+    places = Location.objects.all()
+    parks = places.matching_name(term).filter(parent__isnull=False)
+    return JsonResponse(places.picker_results(
+        term=term, matches=parks, after=request.GET.get("after", ""), limit=4,
+    ))
 ```
 
 ### `RecordPicker`
