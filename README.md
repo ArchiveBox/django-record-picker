@@ -6,7 +6,7 @@
 
 🔎 Add a searchable dropdown to a Django form. For large tables, `RecordPicker` keeps the initial page small by loading only the saved selection. It fetches matching records a page at a time as people search.
 
-![Searching by state returns four Colorado national parks](docs/images/search.png)
+![Searching by state returns four Colorado national parks](https://raw.githubusercontent.com/ArchiveBox/django-record-picker/main/docs/images/search.png)
 
 1. **Install**
 
@@ -32,7 +32,7 @@
        park = forms.ModelChoiceField(queryset=Park.objects.all(), widget=RecordPicker("/parks/"))
    ```
 
-4. **`views.py` · [Search and pagination](tests/urls.py)**
+4. **`views.py` · [Search and pagination](https://github.com/ArchiveBox/django-record-picker/blob/main/tests/urls.py)**
 
    ```python
    from django.http import JsonResponse
@@ -56,7 +56,7 @@
    urlpatterns = [path("parks/", parks)]
    ```
 
-6. **[Form template](tests/templates/parks.html)**
+6. **[Form template](https://github.com/ArchiveBox/django-record-picker/blob/main/tests/templates/parks.html)**
 
    ```django
    {{ form.media }}
@@ -72,16 +72,16 @@ flowchart LR
 
 - **Search** sends the text as `q`. Each result needs an `id` and a `name`.
 - **More results** sends the previous page’s `next` value as `after`.
-- **Trees** · [`TreeQuerySet`](django_record_picker/models.py) searches paths on SQLite and PostgreSQL. [`TreeMixin`](tests/parks/models.py) orders children under their parents and includes visible ancestors in the selected label.
+- **Trees** · [`TreeQuerySet`](https://github.com/ArchiveBox/django-record-picker/blob/main/django_record_picker/models.py) searches paths on SQLite and PostgreSQL. [`TreeMixin`](https://github.com/ArchiveBox/django-record-picker/blob/main/tests/parks/models.py) orders children under their parents and includes visible ancestors in the selected label.
 - **Access** depends on both queries. Restrict the search results and the form field to the same records. Django checks the submitted ID against the field’s queryset.
 
-![The selected path shows Colorado and Mesa Verde after the form is submitted](docs/images/path.png)
+![The selected path shows Colorado and Mesa Verde after the form is submitted](https://raw.githubusercontent.com/ArchiveBox/django-record-picker/main/docs/images/path.png)
 
-![Browsing all parks with More results shows the next four parks, from Capitol Reef through Rocky Mountain](docs/images/more.png)
+![Browsing all parks with More results shows the next four parks, from Capitol Reef through Rocky Mountain](https://raw.githubusercontent.com/ArchiveBox/django-record-picker/main/docs/images/more.png)
 
 Press ↓ to focus a result and Enter to select it. On touch screens, the native dropdown includes a search option.
 
-![Mesa Verde selected with a link to the National Park Service visitor guide](docs/images/selected.png)
+![Mesa Verde selected with a link to the National Park Service visitor guide](https://raw.githubusercontent.com/ArchiveBox/django-record-picker/main/docs/images/selected.png)
 
 [Django ModelChoiceField](https://docs.djangoproject.com/en/5.2/ref/forms/fields/#modelchoicefield) · django-autocomplete-light ([PyPI](https://pypi.org/project/django-autocomplete-light/), [GitHub](https://github.com/yourlabs/django-autocomplete-light))
 
@@ -91,25 +91,25 @@ Press ↓ to focus a result and Enter to select it. On touch screens, the native
 
 ### `django_record_picker/record_picker.html`
 
-For a picker outside a Django form class, include the [assets](django_record_picker/templates/django_record_picker/record_picker_assets.html)
-once and the [select](django_record_picker/templates/django_record_picker/record_picker.html) wherever needed.
+For a picker outside a Django form class, include the [assets](https://github.com/ArchiveBox/django-record-picker/blob/main/django_record_picker/templates/django_record_picker/record_picker_assets.html)
+once and the [select](https://github.com/ArchiveBox/django-record-picker/blob/main/django_record_picker/templates/django_record_picker/record_picker.html) wherever needed.
 Pass `name`, `endpoint`, `label` and `empty_label`. The browser submits the chosen ID under `name`.
 
 ### `endpoint`
 
-Point this at a [GET view](tests/urls.py) that filters records by the user's access and the search text in `q`.
+Point this at a [GET view](https://github.com/ArchiveBox/django-record-picker/blob/main/tests/urls.py) that filters records by the user's access and the search text in `q`.
 Return `choices` with `id` and `name` for each match. Return a `next` cursor for more results or `null` on the last page.
 The browser sends that cursor back as `after`.
 
 ### `django_record_picker/record_filter.html`
 
-Use the [filter template](django_record_picker/templates/django_record_picker/record_filter.html) on an admin list filter.
+Use the [filter template](https://github.com/ArchiveBox/django-record-picker/blob/main/django_record_picker/templates/django_record_picker/record_filter.html) on an admin list filter.
 Set `picker_endpoint`, `picker_label` and `parameter_name` on the filter. Provide the clear choice first and the selected choice
 second. Choosing a record reloads the list with its ID in the URL.
 
 ### `TreeMixin`
 
-[`from django_record_picker.models import TreeMixin`](django_record_picker/models.py#L8)
+[`from django_record_picker.models import TreeMixin`](https://github.com/ArchiveBox/django-record-picker/blob/main/django_record_picker/models.py#L8)
 
 Add this mixin to a model with `name`, `position` and a `parent` foreign key to itself.
 
@@ -127,7 +127,7 @@ for rendering. These attributes live only in memory.
 
 ### `TreeQuerySet`
 
-[`from django_record_picker.models import TreeQuerySet`](django_record_picker/models.py#L109)
+[`from django_record_picker.models import TreeQuerySet`](https://github.com/ArchiveBox/django-record-picker/blob/main/django_record_picker/models.py#L109)
 
 Set `objects = TreeQuerySet.as_manager()` on a tree model with `id`, `parent`, `position` and `name` fields.
 
@@ -149,7 +149,7 @@ picker_results(
 
 ### `RecordPicker`
 
-[`from django_record_picker.widgets import RecordPicker`](django_record_picker/widgets.py#L10)
+[`from django_record_picker.widgets import RecordPicker`](https://github.com/ArchiveBox/django-record-picker/blob/main/django_record_picker/widgets.py#L10)
 
 Use this widget on a `ModelChoiceField` to load only the current selection when Django renders the form.
 
