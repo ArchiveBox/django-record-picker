@@ -157,9 +157,14 @@ def locations(request):
     term = request.GET.get("q", "")
     places = Location.objects.all()
     parks = places.matching_name(term).filter(parent__isnull=False)
-    return JsonResponse(places.picker_results(
-        term=term, matches=parks, after=request.GET.get("after", ""), limit=4,
-    ))
+    return JsonResponse(
+        places.picker_results(
+            term=term,
+            matches=parks,
+            after=request.GET.get("after", ""),
+            limit=4,
+        )
+    )
 ```
 
 ### `RecordPicker`
