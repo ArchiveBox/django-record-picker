@@ -107,14 +107,17 @@ Pass `name`, `endpoint`, `label` and `empty_label`. The browser submits the chos
 ### `endpoint`
 
 Point this at a [GET view](https://github.com/ArchiveBox/django-record-picker/blob/main/tests/urls.py) that filters records by the user's access and the search text in `q`.
-Return `choices` with `id` and `name` for each match. Return a `next` cursor for more results or `null` on the last page.
+Return `choices` with `id` and `name` for each match. Return a `next` cursor for more results or `null` on
+the last page.
 The browser sends that cursor back as `after`.
 
 ### `django_record_picker/record_filter.html`
 
 Use the [filter template](https://github.com/ArchiveBox/django-record-picker/blob/main/django_record_picker/templates/django_record_picker/record_filter.html) on an admin list filter.
-Set `picker_endpoint`, `picker_label` and `parameter_name` on the filter. Provide the clear choice first and the selected choice
-second. Choosing a record reloads the list with its ID in the URL. Set `picker_inline = True` to keep the search box visible above the dropdown.
+Set `picker_endpoint`, `picker_label` and `parameter_name` on the filter. Provide the clear choice first and
+the selected choice
+second. Choosing a record reloads the list with its ID in the URL. Set `picker_inline = True` to keep the
+search box visible above the dropdown.
 
 ### `TreeMixin`
 
@@ -134,20 +137,38 @@ for rendering. These attributes live only in memory.
 
 `ordered_tree(records=None, *, path_pattern=None, granted=None)`
 
+#### `TreeMixin.path_choices`
+
+Return `(id, path_label)` pairs for a Django choice field.
+
+Pass a filtered list from [`ordered_tree`](#treemixinordered_tree) to keep parent names in the labels even when only children are selectable.
+
+`path_choices(records=None)`
+
 ### `TreeQuerySet`
 
-[`from django_record_picker.models import TreeQuerySet`](https://github.com/ArchiveBox/django-record-picker/blob/main/django_record_picker/models.py#L109)
+[`from django_record_picker.models import TreeQuerySet`](https://github.com/ArchiveBox/django-record-picker/blob/main/django_record_picker/models.py#L110)
 
 Set `objects = TreeQuerySet.as_manager()` on a tree model with `id`, `parent`, `position` and `name` fields.
 
-In the search view, restrict the queryset to visible rows, then call [`TreeQuerySet.picker_results`](#treequerysetpicker_results) to build a page of choices
+In the search view, restrict the queryset to visible rows, then call [`TreeQuerySet.picker_results`](#treequerysetpicker_results) to build a
+page of choices
 with their parent names. The search reads the tree on SQLite or PostgreSQL.
+
+#### `TreeQuerySet.picker_page`
+
+Return up to `limit` choices in tree order. Pass the previous page’s last record ID as `after`.
+
+Supply a filtered queryset as `matches` to choose the results while keeping visible parent names in each path.
+
+`picker_page(*, limit, term='', matches=None, after=None, exclude=None)`
 
 #### `TreeQuerySet.picker_results`
 
 Build a JSON payload for [`RecordPicker`](#recordpicker) from the current search term and the records matching it.
 
-Pass `matches` filtered by the search and permissions, for example with `queryset.matching_name(term)` on the visible
+Pass `matches` filtered by the search and permissions, for example with `queryset.matching_name(term)` on the
+visible
 queryset. The browser sends the signed `next` cursor back as `after`. An empty cursor marks the last page.
 
 For a [location tree](https://github.com/ArchiveBox/django-record-picker/blob/main/tests/parks/models.py), offer parks as choices and keep their state names in the labels.
@@ -167,13 +188,20 @@ def locations(request):
     )
 ```
 
+```python
+picker_results(
+    *, term, matches, after='', exclude=None, destination=False, limit=20,
+)
+```
+
 ### `RecordPicker`
 
 [`from django_record_picker.widgets import RecordPicker`](https://github.com/ArchiveBox/django-record-picker/blob/main/django_record_picker/widgets.py#L10)
 
 Use this widget on a `ModelChoiceField` to load only the current selection when Django renders the form.
 
-As the user types, the browser sends `q` and a page cursor `after` to `endpoint`. Return JSON with `choices` and `next`.
+As the user types, the browser sends `q` and a page cursor `after` to `endpoint`. Return JSON with `choices`
+and `next`.
 Selecting a result updates the form field. Django checks its value against the field's queryset on submit.
 
 `RecordPicker(endpoint, *, label=None, attrs=None)`

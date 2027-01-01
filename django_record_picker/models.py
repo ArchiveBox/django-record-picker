@@ -67,9 +67,10 @@ class TreeMixin:
 
     @classmethod
     def path_choices(cls, records=None):
-        # Return `(id, path_label)` pairs for a Django choice field.
-        #
-        # Pass a filtered list from `ordered_tree` to keep parent names in the labels even when only children are selectable.
+        """Return `(id, path_label)` pairs for a Django choice field.
+
+        Pass a filtered list from `ordered_tree` to keep parent names in the labels even when only children are selectable.
+        """
         return [(item.pk, item.path_label) for item in (cls.ordered_tree() if records is None else records)]
 
     @classmethod
@@ -109,7 +110,8 @@ class TreeMixin:
 class TreeQuerySet(models.QuerySet):
     """Set `objects = TreeQuerySet.as_manager()` on a tree model with `id`, `parent`, `position` and `name` fields.
 
-    In your search view, restrict the queryset to visible rows, then call `TreeQuerySet.picker_results` to build a page of choices
+    In the search view, restrict the queryset to visible rows, then call `TreeQuerySet.picker_results` to build a
+    page of choices
     with their parent names. The search reads the tree on SQLite or PostgreSQL.
     """
 
@@ -129,9 +131,10 @@ class TreeQuerySet(models.QuerySet):
         return self.filter(matches)
 
     def picker_page(self, *, limit, term="", matches=None, after=None, exclude=None):
-        # Return up to `limit` choices in tree order. Pass the previous page’s last record ID as `after`.
-        #
-        # Supply a filtered queryset as `matches` to choose the results while keeping visible parent names in each path.
+        """Return up to `limit` choices in tree order. Pass the previous page’s last record ID as `after`.
+
+        Supply a filtered queryset as `matches` to choose the results while keeping visible parent names in each path.
+        """
         db = connections[self.db]
         table = db.ops.quote_name(self.model._meta.db_table)
         # Keep membership (including destination eligibility) in the ORM. The
@@ -195,8 +198,26 @@ class TreeQuerySet(models.QuerySet):
     def picker_results(self, *, term, matches, after="", exclude=None, destination=False, limit=20):
         """Build a JSON payload for `RecordPicker` from the current search term and the records matching it.
 
-        Pass `matches` filtered by the search and permissions, for example with `queryset.matching_name(term)` on the visible
+        Pass `matches` filtered by the search and permissions, for example with `queryset.matching_name(term)` on the
+        visible
         queryset. The browser sends the signed `next` cursor back as `after`. An empty cursor marks the last page.
+
+        For a [location tree](tests/parks/models.py), offer parks as choices and keep their state names in the labels.
+
+        ```python
+        def locations(request):
+            term = request.GET.get("q", "")
+            places = Location.objects.all()
+            parks = places.matching_name(term).filter(parent__isnull=False)
+            return JsonResponse(
+                places.picker_results(
+                    term=term,
+                    matches=parks,
+                    after=request.GET.get("after", ""),
+                    limit=4,
+                )
+            )
+        ```
         """
         scope = [term, destination, str(exclude or "")]
         salt = "folder-autocomplete-tree"

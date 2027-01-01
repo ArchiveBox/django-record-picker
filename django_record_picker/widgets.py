@@ -10,7 +10,8 @@ from .models import TreeMixin
 class RecordPicker(forms.Select):
     """Use this widget on a `ModelChoiceField` to load only the current selection when Django renders the form.
 
-    As the user types, the browser sends `q` and a page cursor `after` to `endpoint`. Return JSON with `choices` and `next`.
+    As the user types, the browser sends `q` and a page cursor `after` to `endpoint`. Return JSON with `choices`
+    and `next`.
     Selecting a result updates the form field. Django checks its value against the field's queryset on submit.
     """
 
