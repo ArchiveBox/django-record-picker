@@ -123,18 +123,24 @@ search box visible above the dropdown.
 
 [`from django_record_picker.models import TreeMixin`](https://github.com/ArchiveBox/django-record-picker/blob/main/django_record_picker/models.py#L8)
 
-```text
+```python
 class TreeMixin:
     def has_cycle(self): ...
+
     @classmethod
     def ordered_tree(cls, records=None, *, path_pattern=None, granted=None): ...
+
     @classmethod
     def path_choices(cls, records=None): ...
+
     @classmethod
     def ancestor_map(cls, records, *, visible=None): ...
+
     def path_parts(self, by_id): ...
+
     @classmethod
     def picker_choices(cls, records, *, visible=None): ...
+
     @classmethod
     def subtree_ids(cls, pk): ...
 ```
@@ -146,12 +152,22 @@ a path. Use [`TreeMixin.ordered_tree`](#treemixinordered_tree) to show the same 
 
 #### `TreeMixin.ordered_tree`
 
+```python
+@classmethod
+def ordered_tree(cls, records=None, *, path_pattern=None, granted=None): ...
+```
+
 Call when building a tree view. Pass records the user can see, or omit `records` to load the whole tree.
 
 The returned list places parents before children. Each instance gets `level`, `path_label` and `has_children`
 for rendering. These attributes live only in memory.
 
 #### `TreeMixin.path_choices`
+
+```python
+@classmethod
+def path_choices(cls, records=None): ...
+```
 
 Return `(id, path_label)` pairs for a Django choice field.
 
@@ -161,13 +177,13 @@ Pass a filtered list from [`ordered_tree`](#treemixinordered_tree) to keep paren
 
 [`from django_record_picker.models import TreeQuerySet`](https://github.com/ArchiveBox/django-record-picker/blob/main/django_record_picker/models.py#L110)
 
-```text
+```python
 class TreeQuerySet(models.QuerySet):
     def matching_name(self, term): ...
-    def picker_page(self, *, limit, term='', matches=None, after=None, exclude=None): ...
-    def picker_results(
-        self, *, term, matches, after='', exclude=None, destination=False, limit=20,
-    ): ...
+
+    def picker_page(self, *, limit, term="", matches=None, after=None, exclude=None): ...
+
+    def picker_results(self, *, term, matches, after="", exclude=None, destination=False, limit=20): ...
 ```
 
 Set `objects = TreeQuerySet.as_manager()` on a tree model with `id`, `parent`, `position` and `name` fields.
@@ -178,11 +194,19 @@ with their parent names. The search reads the tree on SQLite or PostgreSQL.
 
 #### `TreeQuerySet.picker_page`
 
+```python
+def picker_page(self, *, limit, term="", matches=None, after=None, exclude=None): ...
+```
+
 Return up to `limit` choices in tree order. Pass the previous page’s last record ID as `after`.
 
 Supply a filtered queryset as `matches` to choose the results while keeping visible parent names in each path.
 
 #### `TreeQuerySet.picker_results`
+
+```python
+def picker_results(self, *, term, matches, after="", exclude=None, destination=False, limit=20): ...
+```
 
 Build a JSON payload for [`RecordPicker`](#recordpicker) from the current search term and the records matching it.
 
@@ -211,9 +235,10 @@ def locations(request):
 
 [`from django_record_picker.widgets import RecordPicker`](https://github.com/ArchiveBox/django-record-picker/blob/main/django_record_picker/widgets.py#L10)
 
-```text
+```python
 class RecordPicker(forms.Select):
     def __init__(self, endpoint, *, label=None, attrs=None): ...
+
     def optgroups(self, name, value, attrs=None): ...
 ```
 
