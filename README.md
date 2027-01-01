@@ -188,7 +188,7 @@ def locations(request):
     )
 ```
 
-```python
+```text
 picker_results(
     *, term, matches, after='', exclude=None, destination=False, limit=20,
 )
