@@ -4,12 +4,12 @@
 ![Django 5.2+](https://img.shields.io/badge/Django-5.2%2B-0C4B33?logo=django&logoColor=white)
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-306998?logo=python&logoColor=white)
 
-🔎 **Find a record without loading every choice into a dropdown.** The form opens with the saved selection. Your Django view returns matching records as people type.
+🔎 **Find and select Django records by typing in a searchable dropdown.**
 
-- **Search several fields.** A park picker can match a park’s name or its state. **More results** fetches the next page.
-- **Distinguish similar names.** For nested records, search by path and show the visible parents in the selected label, such as **Colorado / Mesa Verde**.
-- **Pick with a keyboard or touch.** Use ↓ and Enter on desktop or open search from the phone’s native dropdown.
-- **Reuse the same search** in a form, a standalone menu or a Django admin list filter.
+- Search several fields at once.
+- Distinguish records with the same name by their full paths.
+- Select matches by keyboard or touch.
+- Add search to forms, menus and admin filters.
 
 ![Searching by state returns four Colorado national parks](https://raw.githubusercontent.com/ArchiveBox/django-record-picker/main/docs/images/search.png)
 
@@ -79,14 +79,14 @@
    {{ form.as_p }}
    ```
 
-- **Access** · Restrict the search view and the form field to the same records. Django checks the selected ID against the field’s queryset.
+- **Access** · Limit the search and the form’s choices to the same records.
 - **Trees** · [`TreeQuerySet`](https://github.com/ArchiveBox/django-record-picker/blob/main/django_record_picker/models.py) searches names and paths on SQLite and PostgreSQL. [`TreeMixin`](https://github.com/ArchiveBox/django-record-picker/blob/main/tests/parks/models.py) keeps the selected path visible when the form reopens.
 
 ![The selected path shows Colorado and Mesa Verde after the form is submitted](https://raw.githubusercontent.com/ArchiveBox/django-record-picker/main/docs/images/path.png)
 
 ![Browsing all parks with More results shows the next four parks, from Capitol Reef through Rocky Mountain](https://raw.githubusercontent.com/ArchiveBox/django-record-picker/main/docs/images/more.png)
 
-The [park view](https://github.com/ArchiveBox/django-record-picker/blob/main/tests/urls.py) uses the selected record’s park code to link to the National Park Service guide.
+[Open a selected record](https://github.com/ArchiveBox/django-record-picker/blob/main/tests/urls.py)
 
 ![Mesa Verde selected with a link to the National Park Service visitor guide](https://raw.githubusercontent.com/ArchiveBox/django-record-picker/main/docs/images/selected.png)
 
@@ -140,7 +140,7 @@ for rendering. These attributes live only in memory.
 
 Set `objects = TreeQuerySet.as_manager()` on a tree model with `id`, `parent`, `position` and `name` fields.
 
-In your search view, restrict the queryset to visible rows, then call [`TreeQuerySet.picker_results`](#treequerysetpicker_results) to build a page of choices
+In the search view, restrict the queryset to visible rows, then call [`TreeQuerySet.picker_results`](#treequerysetpicker_results) to build a page of choices
 with their parent names. The search reads the tree on SQLite or PostgreSQL.
 
 #### `TreeQuerySet.picker_results`
